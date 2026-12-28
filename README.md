@@ -96,3 +96,7 @@ This is a learning project, not production banking software.
 - Users are not linked to customers, so any signed-in user can read and use any account whose ID they know.
 - If Kafka is down when a transaction finishes, its notification is lost. The money is not affected.
 - Tables are created by Hibernate rather than by versioned migrations.
+
+## License
+
+[MIT](LICENSE)
