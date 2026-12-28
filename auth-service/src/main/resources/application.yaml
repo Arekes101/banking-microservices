@@ -4,15 +4,20 @@ server:
 spring:
   application:
     name: auth-service
-
   datasource:
-    url: jdbc:postgresql://localhost:5432/auth_service
-    username: postgres
-  password: ${DB_PASSWORD}
+    url: jdbc:postgresql://${DB_HOST:localhost}:5432/auth_service
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD}
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: update
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
+
+jwt:
+  secret: ${JWT_SECRET}
+  lifetime: 1h
+
+admin:
+  username: ${ADMIN_USERNAME:admin}
+  email: ${ADMIN_EMAIL:admin@example.com}
+  password: ${ADMIN_PASSWORD:}

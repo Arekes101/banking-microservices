@@ -1,25 +1,79 @@
+# "docker compose up" starts everything. Only the gateway, database and Kafka are reachable from your computer.
+x-service: &service
+  restart: on-failure
+  environment: &environment
+    DB_HOST: postgres
+    DB_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env first}
+    JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env first}
+    KAFKA_SERVERS: kafka:19092
+    AUTH_SERVICE_URL: http://auth-service:8085
+    CUSTOMER_SERVICE_URL: http://customer-service:8081
+    ACCOUNT_SERVICE_URL: http://account-service:8082
+    TRANSACTION_SERVICE_URL: http://transaction-service:8083
+  depends_on:
+    postgres:
+      condition: service_healthy
+
 services:
-  kafka:
-    image: apache/kafka:latest
-    container_name: kafka
-
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env first}
     ports:
-      - "9092:9092"
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/create-databases.sql:/docker-entrypoint-initdb.d/create-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U postgres -h 127.0.0.1 -lqt | grep -q transaction_db"]
+      interval: 3s
+      retries: 20
 
+  kafka:
+    image: apache/kafka:3.9.1
+    ports:
+      - "127.0.0.1:9092:9092"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
-
+      KAFKA_LISTENERS: HOST://:9092,INTERNAL://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: HOST://localhost:9092,INTERNAL://kafka:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: HOST:PLAINTEXT,INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
-
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
-
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+  auth-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: auth-service } }
+    environment:
+      <<: *environment
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+
+  customer-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: customer-service } }
+
+  account-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: account-service } }
+
+  transaction-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: transaction-service } }
+
+  notification-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: notification-service } }
+
+  api-gateway:
+    <<: *service
+    build: { context: ., args: { SERVICE: api-gateway } }
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  postgres-data:

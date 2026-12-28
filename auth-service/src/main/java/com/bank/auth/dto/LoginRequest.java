@@ -1,12 +1,6 @@
 package com.bank.auth.dto;
 
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.NotBlank;
 
-@Getter
-@Setter
-public class LoginRequest {
-
-    private String username;
-    private String password;
+public record LoginRequest(@NotBlank String username, @NotBlank String password) {
 }

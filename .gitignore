@@ -7,3 +7,5 @@ target/
 
 # Build output
 *.class
+# Secrets
+.env
