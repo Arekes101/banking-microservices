@@ -1,11 +1,18 @@
 package com.bank.account.controller;
 
-import com.bank.account.dto.request.CreateAccountRequest;
-import com.bank.account.dto.request.UpdateBalanceRequest;
-import com.bank.account.dto.response.AccountResponse;
+import com.bank.account.dto.AccountResponse;
+import com.bank.account.dto.CreateAccountRequest;
 import com.bank.account.service.AccountService;
 import jakarta.validation.Valid;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -20,44 +27,29 @@ public class AccountController {
     }
 
     @PostMapping
-    public AccountResponse createAccount(
-            @Valid @RequestBody CreateAccountRequest request){
-
+    @ResponseStatus(HttpStatus.CREATED)
+    public AccountResponse createAccount(@Valid @RequestBody CreateAccountRequest request) {
         return accountService.createAccount(request);
     }
 
     @GetMapping("/{id}")
-    public AccountResponse getAccountById(
-            @PathVariable Long id){
-
+    public AccountResponse getAccountById(@PathVariable Long id) {
         return accountService.getAccountById(id);
     }
 
     @GetMapping
-    public List<AccountResponse> getAllAccounts(){
-
+    public List<AccountResponse> getAllAccounts() {
         return accountService.getAllAccounts();
     }
 
     @GetMapping("/customer/{customerId}")
-    public List<AccountResponse> getCustomerAccounts(
-            @PathVariable Long customerId){
-
+    public List<AccountResponse> getCustomerAccounts(@PathVariable Long customerId) {
         return accountService.getAccountsByCustomerId(customerId);
     }
 
-    @PutMapping("/{id}/balance")
-    public AccountResponse updateBalance(
-            @PathVariable Long id,
-            @Valid @RequestBody UpdateBalanceRequest request) {
-
-        return accountService.updateBalance(id, request);
-    }
-
     @DeleteMapping("/{id}")
-    public void deleteAccount(
-            @PathVariable Long id){
-
-        accountService.deleteAccount(id);
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void closeAccount(@PathVariable Long id) {
+        accountService.closeAccount(id);
     }
 }

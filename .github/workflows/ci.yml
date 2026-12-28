@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: ./mvnw -B verify
+
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start all services
+        run: |
+          printf 'DB_PASSWORD=ci-only\nJWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env
+          docker compose up --build --detach
+      - name: Transfer money through the gateway
+        run: |
+          bash scripts/smoke-test.sh
+          for _ in $(seq 20); do docker compose logs notification-service | grep -q 'TRANSFER of' && exit 0; sleep 2; done
+          echo "No notification arrived" >&2; exit 1
+      - name: Show logs
+        if: failure()
+        run: docker compose logs --tail 80

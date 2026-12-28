@@ -1,4 +1,0 @@
-package com.bank.customer.config;
-
-public class CrosConfig {
-}

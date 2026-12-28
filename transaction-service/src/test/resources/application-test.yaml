@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:transactions
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+transactions:
+  retry-interval: 1h

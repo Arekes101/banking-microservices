@@ -1,13 +1,12 @@
 package com.bank.auth.dto;
 
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
-@Getter
-@Setter
-public class RegisterRequest {
-
-    private String username;
-    private String email;
-    private String password;
+/** BCrypt only reads the first 72 bytes of a password, so longer ones are refused. */
+public record RegisterRequest(
+        @NotBlank @Size(min = 3, max = 50) String username,
+        @NotBlank @Email String email,
+        @NotBlank @Size(min = 8, max = 72) String password) {
 }
