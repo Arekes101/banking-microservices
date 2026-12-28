@@ -36,7 +36,8 @@ for _ in 1 2; do # sent twice with one key: the money must move once
   call POST /transactions "$BODY" -H "Idempotency-Key: smoke-$RUN" --retry 20 --retry-delay 3 --retry-all-errors > /dev/null
 done
 
-balance() { call GET "/accounts/$1" | jq -r '.balance | tonumber'; }
-[ "$(balance "$FROM")" = 60 ] && [ "$(balance "$TO")" = 40 ] || { echo "Unexpected balances" >&2; exit 1; }
+has_balance() { call GET "/accounts/$1" | jq -e ".balance == $2" > /dev/null || { echo "Account $1 should hold $2" >&2; exit 1; }; }
+has_balance "$FROM" 60
+has_balance "$TO" 40
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$API/customers" -H "Authorization: Bearer $TOKEN")" = 403 ]
 echo "Smoke test passed"
